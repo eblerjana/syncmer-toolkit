@@ -112,7 +112,7 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths ") {
 	SUBCASE("subset file cannot be opened") {
 		string out = output_path("output.tsv");
 		string reference = "seq.fa";
-		string non_existent_subset = "non-existent.tsv";
+		string non_existent_subset = "non-existent-file.tsv";
 		REQUIRE(compute_syncmer_anchors_from_paths(path, non_existent_subset, reference, out) == 1);	
 	}
 

@@ -856,6 +856,13 @@ int compute_syncmer_anchors_from_paths (string& pathfile_path, string& syncmerse
 		}
 	};
 
+	ofstream outfile;
+	outfile.open(outfile_path);
+	if (!outfile.good()) {
+		cerr << "Error output file cannot be opened." << endl;
+		return 1;
+	}
+
 	// open the path file
 	cerr << "Opening path file for reading reference paths..." << endl;
 	OneSchema *schema = oneSchemaCreateFromText (syngSchemaText);
@@ -1043,7 +1050,7 @@ int compute_syncmer_anchors_from_paths (string& pathfile_path, string& syncmerse
 
 	/*
 	 * Step 2: Parse all other haplotypes and determine anchors.
-	 *         Syncmers with index -1 (not on the reference) must be skipped.
+	 *
 	 * */
 
 
@@ -1093,9 +1100,9 @@ int compute_syncmer_anchors_from_paths (string& pathfile_path, string& syncmerse
 				if (is_target) {
 					// path sequence, with unique syncmers translated to reference indices
 					vector<long long int> haplotype_indices;
-					haplotype_indices.reserve(reference_syncmers_to_index.size());
+					haplotype_indices.reserve(n_sync);
 					vector<bool> orientations_match;
-					orientations_match.reserve(reference_syncmers_to_index.size());
+					orientations_match.reserve(n_sync);
 					long long int same_orientation = 0;
 					long long int different_orientation = 0;
 
@@ -1185,12 +1192,6 @@ int compute_syncmer_anchors_from_paths (string& pathfile_path, string& syncmerse
 	 */
 
 	cerr << "Writing anchors to output file ..." << endl;
-	ofstream outfile;
-	outfile.open(outfile_path);
-	if (!outfile.good()) {
-		cerr << "Error output file cannot be opened." << endl;
-		return 1;
-	}
 
 	outfile << "syncmer_ID\treference_contig\treference_position" << endl;
 	long long int n_anchors = 0;
