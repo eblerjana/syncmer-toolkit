@@ -58,10 +58,10 @@ Note: the prefix-max/suffix-min rule deliberately removes *every* candidate invo
 
 ### Output order and format
 
-The output lists the anchors in the order in which they occur along the reference haplotype: ordered by reference contig in the order in which the contigs are stored in the `.1path` file (not necessarily their sequence number in file), then by increasing position within each contig. The output TSV has the header `syncmer_ID\tcontig\tposition`:
+The output lists the anchors in the order in which they occur along the reference haplotype: ordered by reference contig in the order in which the contigs are stored in the `.1path` file (not necessarily their sequence number in file), then by increasing position within each contig. The output TSV has the header `syncmer_ID\treference_contig\treference_position`:
 - `syncmer_ID`: the **signed** node id from the reference path's `z` line, so the orientation of the anchor on the reference is retained (consistent with `query`, see commit `cee6f1b`).
-- `contig`: the reference contig the anchor is located on: the path's `I`-line name if present, otherwise its 1-based sequence number in file (same fallback as `query`).
-- `position`: the syncmer's position on that reference contig (raw `o`-line value, 0-based).
+- `reference_contig`: the reference contig the anchor is located on: the path's `I`-line name if present, otherwise its 1-based sequence number in file (same fallback as `query`).
+- `reference_position`: the syncmer's position on that reference contig (raw `o`-line value, 0-based).
 
 Verifiable by: running it against a `tests/data` fixture in which some syncmers are shared by all source files, some of them in a different order or orientation in one haplotype, with hand-computed expected anchors, and comparing output.
 
@@ -132,7 +132,7 @@ Consequence: for a downstream VCF-like output, a haplotype whose contig starts o
 
 ### T1: Core anchors function
 
-What: Implement `compute_syncmer_anchors_from_paths(pathfile_path, syncmerset_path, reference_filename, outfile_path)`. Open the `.1path` file, resolve `reference_filename` to a `source_id` (error listing available filenames if no match) and determine the number of haplotypes via `oneReferenceCount`. Read the unique-syncmer TSV into a hash-based `sync_id -> total_count` lookup (error on malformed lines, no bounds check, see "Must"); mark as candidates the IDs whose `total_count` equals the number of haplotypes. After scanning the reference paths, fail with an error if a candidate occurs more than once on the reference or is not found on it (syncmer file does not match the graph, see "Must"). Scan `P`/`I`/`z`/`o` lines and select the anchors from the candidates following "Anchor selection algorithm". Write the anchors in reference order to the TSV with header `syncmer_ID\tcontig\tposition`, using the signed ID from the reference path's `z` line and the contig name/index as described in "Output order and format". Print a summary (number of haplotypes, number of candidates, number of anchors) to `cerr`, like the other commands.
+What: Implement `compute_syncmer_anchors_from_paths(pathfile_path, syncmerset_path, reference_filename, outfile_path)`. Open the `.1path` file, resolve `reference_filename` to a `source_id` (error listing available filenames if no match) and determine the number of haplotypes via `oneReferenceCount`. Read the unique-syncmer TSV into a hash-based `sync_id -> total_count` lookup (error on malformed lines, no bounds check, see "Must"); mark as candidates the IDs whose `total_count` equals the number of haplotypes. After scanning the reference paths, fail with an error if a candidate occurs more than once on the reference or is not found on it (syncmer file does not match the graph, see "Must"). Scan `P`/`I`/`z`/`o` lines and select the anchors from the candidates following "Anchor selection algorithm". Write the anchors in reference order to the TSV with header `syncmer_ID\treference_contig\treference_position`, using the signed ID from the reference path's `z` line and the contig name/index as described in "Output order and format". Print a summary (number of haplotypes, number of candidates, number of anchors) to `cerr`, like the other commands.
 Files: `src/syncmerstats.hpp`, `src/syncmerstats.cpp`
 Verify: covered by T4 unit tests.
 
@@ -144,9 +144,21 @@ Verify: `./build/src/syncmer-toolkit anchors` with missing/extra args prints usa
 
 ### T3: Test fixtures with shared syncmers
 
-What: Create a `.1path` fixture (e.g. `small_shared.1path`) derived from `small.1path` in which several syncmers occur exactly once in both source files, including at least one traversed in reverse orientation on the reference, one shared syncmer that is not unique (occurs twice in one source file), at least one candidate that occurs in a different order in the non-reference haplotype, at least one candidate that occurs in a different orientation in the non-reference haplotype (both must be excluded), haplotypes with multiple contigs that are arranged in a different order in the two source files, and a contig that is stored reverse-complemented in the non-reference haplotype (both must not lead to exclusions). Additional fixtures (e.g. `small_shared_ref_break.1path`, `small_shared_tie.1path`) cover a reference contig split across two contigs of the non-reference haplotype, a non-reference contig spanning two reference contigs that are arranged differently (the known loss of anchors from "Out of Scope"), and a contig with a tie between forward and reversed candidates. Create a matching `_syncmers.tsv` fixture (e.g. `small_shared_syncmers.tsv`) with the correct `total_count` values, as `histogram` would produce it. Document both fixtures and the expected anchors per reference in `tests/data/README.md`.
-Files: `tests/data/README.md`, new `tests/data/small_shared*.1path`, new `tests/data/small_shared*_syncmers.tsv`
-Verify: `./ONEview tests/data/small_shared.1path` shows the expected paths; running `histogram` on it reproduces `small_shared_syncmers.tsv`.
+What: Hand-written `.1path` fixtures `anchors1.1path` … `anchors8.1path` (independent of `small.1path`), each with a matching `anchorsN_subset.tsv` listing the unique syncmers and their `total_count` values as `histogram` would produce them (header `syncmer_ID\ttotal_count`; syncmers that occur more than once in a source file are not listed). Together the fixtures cover:
+- several syncmers occurring exactly once in every source file;
+- at least one anchor traversed in reverse orientation on the reference;
+- a shared syncmer that is not unique (occurs twice in one source file);
+- at least one candidate in a different order and at least one candidate in a different orientation in a non-reference haplotype (both must be excluded);
+- haplotypes with multiple contigs arranged in a different order in different source files, and a contig stored reverse-complemented in a non-reference haplotype (both must not lead to exclusions);
+- a reference contig split across two contigs of a non-reference haplotype;
+- a non-reference contig spanning two reference contigs that are arranged differently (the known loss of anchors from "Out of Scope");
+- a contig with a tie between forward and reversed candidates;
+- reference paths not stored first in the file and not in sequence-number order, with and without `I` lines;
+- a graph consisting of the reference haplotype only.
+
+Document the fixtures, what each one tests and the expected anchors with `ref.fa` as reference in `tests/data/README.md`.
+Files: `tests/data/README.md`, `tests/data/anchors*.1path`, `tests/data/anchors*_subset.tsv`
+Verify: `ONEview tests/data/anchorsN.1path` (built with `make ONEview` in `external/syng`) shows the expected paths. Since the fixtures have no `.1khash` file, `histogram` cannot be run on them; instead check each `anchorsN_subset.tsv` against the paths by counting, per syncmer, its occurrences per source file (unsigned IDs): a syncmer is listed iff it occurs at most once in every source file, and its `total_count` is the number of source files it occurs in.
 
 ### T4: Unit tests for the core function
 
@@ -170,4 +182,4 @@ Verify: manual review.
 
 - `cmake --build build -j`
 - `ctest --test-dir build --output-on-failure` (runs `unit_tests`, includes new T4/T5 cases)
-- Manual check: `./build/src/syncmer-toolkit anchors tests/data/small_shared.1path tests/data/small_shared_syncmers.tsv seq.fa /tmp/anchors_out` and confirm `/tmp/anchors_out` matches the hand-computed anchors in reference order, with negative IDs for anchors traversed in reverse on the reference and without the candidates that are out of order or differently oriented in the other haplotype.
+- Manual check: `./build/src/syncmer-toolkit anchors tests/data/anchors5.1path tests/data/anchors5_subset.tsv ref.fa /tmp/anchors_out` and confirm `/tmp/anchors_out` matches the hand-computed anchors in reference order (see `tests/data/README.md`), with negative IDs for anchors traversed in reverse on the reference and without the candidates that are differently oriented in another haplotype.

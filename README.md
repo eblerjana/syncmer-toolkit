@@ -20,6 +20,7 @@ syncmer-toolkit histogram <.1path file> <.1khash file> <outname>
 syncmer-toolkit histogram <.1gbwt file> <.1khash file> <outname>
 syncmer-toolkit distances <.1path file> <.1khash file> <syncmerset> <outname>
 syncmer-toolkit query <.1path file> <.1khash file> <unique-syncmers.tsv> <fasta filename> <seqid:start-end> <outname>
+syncmer-toolkit anchors <.1path file> <unique-syncmers.tsv> <reference fasta filename> <outname>
 
 ```
 ## Commands
@@ -63,6 +64,29 @@ Arguments:
 - If the graph has no stored sequence names for that FASTA file, `seqid` must instead be given as the sequence's 1-based position within the file (e.g. `2:1000-2000` for the second sequence in that FASTA file).
 
 If a syncmer is traversed in reverse orientation by the path, `sequence` is reported as the reverse complement.
+
+### anchors
+
+Determines the anchors: the unique syncmers that are shared by all haplotypes and occur in the same order and orientation in all of them. They mark the regions where all haplotypes agree, i.e. everything outside the top-level bubbles of the graph. The anchors are reported in the order in which they occur along a chosen reference haplotype.
+
+Arguments:
+- `<.1path file>`: `.1path` file produced by syng.
+- `<unique-syncmers.tsv>`: the `<outname>_syncmers.tsv` file produced by `histogram`.
+- `<reference fasta filename>`: the name of one of the FASTA files originally given to `syng` to build the graph. It is used as the reference haplotype and matched against the source filenames recorded in the `.1path` file.
+- `<outname>`: path of the output TSV, with columns `syncmer_ID`, `reference_contig` and `reference_position`.
+
+Each FASTA file given to `syng` is one haplotype. A syncmer is an anchor if:
+- it occurs exactly once in every haplotype (its `total_count` in `<unique-syncmers.tsv>` equals the number of FASTA files), and
+- its order and orientation are the same in all haplotypes. A syncmer that is out of order or in a different orientation in at least one haplotype (e.g. due to a rearrangement or inversion) is not an anchor. All syncmers involved in an order violation are removed, not just a minimal set.
+
+Contig breaks in the non-reference haplotypes are not penalized: each contig is compared to the reference on its own, so contigs can be stored in any order and reverse-complemented. On a contig with as many syncmers in reversed as in forward orientation (relative to the reference), the contig is treated as forward. The reference contigs are concatenated in the order in which they are stored in the `.1path` file. If a non-reference contig spans several reference contigs that are arranged differently, anchors can be lost.
+
+Output columns:
+- `syncmer_ID`: the syncmer ID, negative if the syncmer is traversed in reverse orientation on the reference.
+- `reference_contig`: the reference contig the anchor is located on: its sequence name if the graph was built with sequence names (the default; disabled in `syng` via `-noNames`), otherwise its 1-based position in the FASTA file.
+- `reference_position`: the 0-based position of the syncmer on that contig.
+
+Lines are ordered by reference contig, in the order in which the contigs are stored in the `.1path` file, then by position.
 
 
 ## Visualizing results

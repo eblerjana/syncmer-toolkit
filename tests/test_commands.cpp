@@ -141,3 +141,50 @@ TEST_CASE("Test commands::compute_query") {
 		CHECK(compute_query(args.argc(), args.data()) == 1);
 	}
 }
+
+TEST_CASE("Test commands::compute_anchors") {
+	string path = data_path("anchors1.1path");
+	string subset = data_path("anchors1_subset.tsv");
+	string reference = "ref.fa";
+
+	SUBCASE("valid input") {
+		string out = output_path("cli_anchors.tsv");
+		Args args({"syncmer-toolkit", "anchors", path, subset, reference, out});
+		CHECK(compute_anchors(args.argc(), args.data()) == 0);
+		CHECK(read_file(out) ==
+			"syncmer_ID\treference_contig\treference_position\n"
+			"1\t1\t2\n"
+			"7\t1\t62\n"
+			"8\t1\t72\n"
+			"12\t1\t112\n");
+	}
+
+	SUBCASE("too few arguments") {
+		Args args({"syncmer-toolkit", "anchors", path, subset, reference});
+		CHECK(compute_anchors(args.argc(), args.data()) == 1);
+	}
+
+	SUBCASE("too many arguments") {
+		Args args({"syncmer-toolkit", "anchors", path, subset, reference, output_path("cli_anchors_extra.tsv"), "extra"});
+		CHECK(compute_anchors(args.argc(), args.data()) == 1);
+	}
+
+	SUBCASE("path file cannot be opened") {
+		string out = output_path("cli_anchors_missing_path.tsv");
+		remove(out.c_str());
+		Args args({"syncmer-toolkit", "anchors", data_path("non-existent.1path"), subset, reference, out});
+		CHECK(compute_anchors(args.argc(), args.data()) == 1);
+		// the path file is checked before any processing, so no output is written
+		CHECK_FALSE(file_exists(out));
+	}
+
+	SUBCASE("subset file cannot be opened") {
+		Args args({"syncmer-toolkit", "anchors", path, data_path("non-existent.tsv"), reference, output_path("cli_anchors_missing_subset.tsv")});
+		CHECK(compute_anchors(args.argc(), args.data()) == 1);
+	}
+
+	SUBCASE("unknown reference filename") {
+		Args args({"syncmer-toolkit", "anchors", path, subset, "doesnotexist.fa", output_path("cli_anchors_unknown_ref.tsv")});
+		CHECK(compute_anchors(args.argc(), args.data()) == 1);
+	}
+}

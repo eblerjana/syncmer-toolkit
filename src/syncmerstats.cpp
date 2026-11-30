@@ -1193,8 +1193,10 @@ int compute_syncmer_anchors_from_paths (string& pathfile_path, string& syncmerse
 	}
 
 	outfile << "syncmer_ID\treference_contig\treference_position" << endl;
+	long long int n_anchors = 0;
 	for (size_t i = 0; i < anchors.size(); ++i) {
 		if (anchors[i]) {
+			n_anchors += 1;
 			// map index back to syncmer
 			long long int sync_id = reference_syncmers_to_index[i];
 			SyncmerInfo* info = find_candidate(sync_id);
@@ -1212,5 +1214,10 @@ int compute_syncmer_anchors_from_paths (string& pathfile_path, string& syncmerse
 		}
 	}
 	outfile.close();
+
+	cerr << "Wrote syncmer anchors to " << outfile_path << endl;
+	cerr << "Total haplotypes:\t" << n_refs << endl;
+	cerr << "Total candidates:\t" << unique_syncmers.size() << endl;
+	cerr << "Total anchors:\t" << n_anchors << endl;
 	return 0;
 }

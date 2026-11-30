@@ -41,6 +41,29 @@ deliberately reused across the two source files, to test that name matching is s
 `small.1path` itself has no `I` lines and remains the fixture for testing `query`'s index-based fallback
 (e.g. seq.fa's first path is addressed as `1:...`, matching its "sequence number in file" from the `P` line).
 
+## Fixtures for `anchors`
+
+`anchors1.1path` … `anchors8.1path` are hand-written and not derived from `small.*`. Each has a matching
+`anchorsN_subset.tsv` with the unique syncmers and their `total_count`, as `histogram` would produce it.
+There is no `.1khash` file for them; inspect the paths with `ONEview tests/data/anchorsN.1path`.
+
+In all fixtures the reference is `ref.fa`. Contigs are written as `source/seq`, e.g. `1/2` is the second
+sequence of source file 1. Candidates are the syncmers whose `total_count` equals the number of source files.
+
+| File | Paths (`z` lines) | What is tested | Expected anchors (contig) |
+|---|---|---|---|
+| `anchors1` | ref `1/1`: `1 … 12`<br>hap `2/1`: `1 3 4 5 6 2 7 8 11 9 10 12` | candidates out of order; conservative removal rule (2–6 are removed because 2 moved behind 3–6, 9–11 because 11 moved before 9 and 10) | `1 7 8 12` (all `1`) |
+| `anchors2` | ref `1/1`: `1 … 12`<br>hap1: 3 → 13<br>hap2: 6 → `14 15`, `9 10` swapped<br>hap3: 8 → 16 | four source files; syncmers missing in one haplotype are no candidates; swapped candidates removed | `1 2 4 5 7 12` (all `1`) |
+| `anchors3` | ref `1/1`: `4 5 6 7`, `1/2`: `1 2 3`<br>hap `2/1`: `1 2 3 4 5`, `2/2`: `6 7` | non-reference contig spanning two reference contigs that are arranged differently: 1–5 are lost (known limitation, see spec "Out of Scope") | `6 7` (`1`) |
+| `anchors4` | ref `1/1`: `1 … 7`<br>hap1: `-7 … -1`<br>hap2: `-7 -6 -5 3 4 -2 -1` | reverse-complemented contigs are not penalized; 3 and 4 have a different orientation (relative to their contig) in hap2 and are removed | `1 2 5 6 7` (all `1`) |
+| `anchors5` | ref `1/1`: `1 -2 -3 4 5 6 7 8`, `1/2`: `9 10 11`<br>hap1 `2/1`: `-8 -7 -6 -5 -4 3 2 -1`, `2/2`: `9 10 11`<br>hap2 `3/1`: `1 -2 3 4`, `3/2`: `-5 -6 7 8`, `3/3`: `9 10 11` | anchor reversed on the reference (reported as `-2`); fully reversed contig (hap1); reference contig split across two hap2 contigs; 3 has a different orientation in hap2; tie in `3/2` (2 forward, 2 reversed) → contig treated as forward, 5 and 6 removed | `1 -2 4 7 8` (`1`), `9 10 11` (`2`) |
+| `anchors6` | ref `1/1`: `1 2 3`, `1/2`: `4 5 6`, `1/3`: `30 31`<br>hap1 `2/1`: `1 … 6`<br>hap2: `4 5` / `1 2 3` / `22 6 23` / `20 21` | contigs arranged in a different order in hap2; one hap1 contig spanning two reference contigs in the same order; contigs without candidates (reference `1/3`, hap2 `3/4`) | `1 2 3` (`1`), `4 5 6` (`2`) |
+| `anchors7` | sources: `hap1.fa` (1), `ref.fa` (2), `hap2.fa` (3)<br>ref stored as `2/2` (`I chrB`): `1 2 3`, then `2/1`: `4 5 6 7`<br>hap1, hap2: `1 … 7` | reference is not the first source and its paths are not first in the file; reference contigs output in storage order, not by sequence number; contig named by `I` line (`chrB`) or by sequence number (`1`) | `1 2 3` (`chrB`), `4 5 6 7` (`1`) |
+| `anchors8` | ref `1/1`: `1 2 3 2 4` (only source file) | graph containing only the reference; 2 occurs twice and is therefore not listed in the subset file | `1 3 4` (`1`) |
+
+Positions are the raw `o`-line values of the reference paths; see the expected outputs in
+`tests/test_syncmerstats.cpp`.
+
 ## Syncmere subsets for `distances`
 
 - `small_subset.tsv` contains syncmeres 3, 5, 7, 8, 9, 10 and 11.

@@ -232,6 +232,126 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths ") {
 			"4\t1\t42\n";
 		REQUIRE(read_file(out) == expected_output);
 	}
+
+	/*
+	 * Further cases derived from the spec (.ai/specs/anchors-specs.md), not from the implementation.
+	 * */
+
+	const string header_only = "syncmer_ID\treference_contig\treference_position\n";
+
+	// writes a subset TSV into the test output directory and returns its path
+	auto write_subset = [](const string& name, const string& content) {
+		string tsv = output_path(name);
+		ofstream(tsv) << content;
+		return tsv;
+	};
+
+	SUBCASE("other source file as reference: same anchor set") {
+		string out = output_path("anchors1_hap.tsv");
+		string reference = "hap.fa";
+		REQUIRE(compute_syncmer_anchors_from_paths(path_example1, subset_example1, reference, out) == 0);
+		string expected_output =
+			"syncmer_ID\treference_contig\treference_position\n"
+			"1\t1\t2\n"
+			"7\t1\t62\n"
+			"8\t1\t72\n"
+			"12\t1\t112\n";
+		REQUIRE(read_file(out) == expected_output);
+	}
+
+	SUBCASE("reversed haplotype as reference: orientation reported relative to it") {
+		string out = output_path("anchors4_hap1.tsv");
+		string reference = "hap1.fa";
+		REQUIRE(compute_syncmer_anchors_from_paths(path_example4, subset_example4, reference, out) == 0);
+		string expected_output =
+			"syncmer_ID\treference_contig\treference_position\n"
+			"-7\t1\t2\n"
+			"-6\t1\t12\n"
+			"-5\t1\t22\n"
+			"-2\t1\t52\n"
+			"-1\t1\t62\n";
+		REQUIRE(read_file(out) == expected_output);
+	}
+
+	SUBCASE("tie treated as forward relative to the chosen reference") {
+		// with hap1.fa as reference, hap2's contig -5 -6 7 8 is a 2:2 tie, treated as forward:
+		// 7 and 8 differ in orientation, 5 and 6 are out of order -> 5-8 removed; 3 differs in orientation
+		string out = output_path("anchors5_hap1.tsv");
+		string reference = "hap1.fa";
+		REQUIRE(compute_syncmer_anchors_from_paths(path_example5, subset_example5, reference, out) == 0);
+		string expected_output =
+			"syncmer_ID\treference_contig\treference_position\n"
+			"-4\t1\t42\n"
+			"2\t1\t62\n"
+			"-1\t1\t72\n"
+			"9\t2\t2\n"
+			"10\t2\t12\n"
+			"11\t2\t22\n";
+		REQUIRE(read_file(out) == expected_output);
+	}
+
+	SUBCASE("no candidates: header-only output") {
+		string out = output_path("anchors_no_candidates.tsv");
+		string reference = "seq.fa";
+		REQUIRE(compute_syncmer_anchors_from_paths(path, subset, reference, out) == 0);
+		REQUIRE(read_file(out) == header_only);
+	}
+
+	SUBCASE("non-candidate ID not in the graph is ignored") {
+		string out = output_path("anchors_invalid_subset.tsv");
+		string reference = "seq.fa";
+		string invalid_subset = data_path("small_subset_invalid.tsv");
+		REQUIRE(compute_syncmer_anchors_from_paths(path, invalid_subset, reference, out) == 0);
+		REQUIRE(read_file(out) == header_only);
+	}
+
+	SUBCASE("empty subset file: header-only output") {
+		string out = output_path("anchors_empty_subset.tsv");
+		string reference = "seq.fa";
+		string empty_subset = data_path("small_subset_empty.tsv");
+		REQUIRE(compute_syncmer_anchors_from_paths(path, empty_subset, reference, out) == 0);
+		REQUIRE(read_file(out) == header_only);
+	}
+
+	SUBCASE("candidate in the graph but not on the reference") {
+		// syncmer 7 only occurs in seq2.fa, but is listed as present in both source files
+		string tsv = write_subset("anchors_candidate_not_on_ref.tsv", "syncmer_ID\ttotal_count\n7\t2\n");
+		string out = output_path("anchors_candidate_not_on_ref_out.tsv");
+		string reference = "seq.fa";
+		REQUIRE(compute_syncmer_anchors_from_paths(path, tsv, reference, out) == 1);
+	}
+
+	SUBCASE("candidate not in the graph") {
+		string tsv = write_subset("anchors_candidate_not_in_graph.tsv", read_file(subset_example1) + "99\t2\n");
+		string out = output_path("anchors_candidate_not_in_graph_out.tsv");
+		string reference = "ref.fa";
+		REQUIRE(compute_syncmer_anchors_from_paths(path_example1, tsv, reference, out) == 1);
+	}
+
+	SUBCASE("candidate occurring twice on the reference") {
+		// syncmer 2 occurs twice on the only (reference) path of anchors8
+		string tsv = write_subset("anchors_candidate_twice.tsv", "syncmer_ID\ttotal_count\n1\t1\n2\t1\n");
+		string out = output_path("anchors_candidate_twice_out.tsv");
+		string reference = "ref.fa";
+		REQUIRE(compute_syncmer_anchors_from_paths(path_example8, tsv, reference, out) == 1);
+	}
+
+	SUBCASE("malformed subset file") {
+		string out = output_path("anchors_malformed_out.tsv");
+		string reference = "ref.fa";
+		SUBCASE("non-numeric count") {
+			string tsv = write_subset("anchors_malformed_count.tsv", "syncmer_ID\ttotal_count\n1\t2\n3\tabc\n");
+			REQUIRE(compute_syncmer_anchors_from_paths(path_example1, tsv, reference, out) == 1);
+		}
+		SUBCASE("missing count column") {
+			string tsv = write_subset("anchors_malformed_column.tsv", "syncmer_ID\ttotal_count\n1\t2\n3\n");
+			REQUIRE(compute_syncmer_anchors_from_paths(path_example1, tsv, reference, out) == 1);
+		}
+		SUBCASE("non-numeric ID") {
+			string tsv = write_subset("anchors_malformed_id.tsv", "syncmer_ID\ttotal_count\n1\t2\nx\t2\n");
+			REQUIRE(compute_syncmer_anchors_from_paths(path_example1, tsv, reference, out) == 1);
+		}
+	}
 }
 
 
