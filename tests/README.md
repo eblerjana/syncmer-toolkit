@@ -13,3 +13,4 @@ cp -rf external/ ../blind-tests/
 echo "Write unit tests using the doctest framework in tests/ for the API in include/. Write tests for anchor and query commands. Base every expected value on specs/ only. Tag each test with the spec section it checks. If the spec is ambiguous or silent, write a // SPEC-GAP: comment instead of guessing. Don't try to find or infer the implementation." > ../blind-tests/CLAUDE.md
 cd ../blind-tests/ && claude
 ```
+After tests were created, they were copied to the ``tests/`` folder and run there.
