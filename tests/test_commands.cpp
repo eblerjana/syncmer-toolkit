@@ -110,36 +110,48 @@ TEST_CASE("Test commands::compute_query") {
 	string region = "1:0-17";
 
 	SUBCASE("valid input") {
+		// SPEC: query §T2; §T5 (valid input produces the expected output file)
 		string out = output_path("cli_query.tsv");
 		Args args({"syncmer-toolkit", "query", path, khash, subset, fasta, region, out});
 		CHECK(compute_query(args.argc(), args.data()) == 0);
-		CHECK(read_file(out).rfind("syncmer_ID\tposition\tcount\tsequence\n", 0) == 0);
+		CHECK(read_file(out) ==
+			"syncmer_ID\tposition\tcount\tsequence\n"
+			"3\t2\t1\tggctcgcta\n"
+			"-5\t6\t1\tcgctacgat\n");
 	}
 
 	SUBCASE("too few arguments") {
+		// SPEC: query §T2 (argc == 8, usage, exit 1); §T5
 		Args args({"syncmer-toolkit", "query", path, khash, subset, fasta, region});
 		CHECK(compute_query(args.argc(), args.data()) == 1);
 	}
 
 	SUBCASE("too many arguments") {
+		// SPEC: query §T2 (argc == 8, usage, exit 1); §T5
 		Args args({"syncmer-toolkit", "query", path, khash, subset, fasta, region, output_path("cli_query_extra.tsv"), "extra"});
 		CHECK(compute_query(args.argc(), args.data()) == 1);
 	}
 
 	SUBCASE("path file cannot be opened") {
+		// SPEC: query §T2 (check_open_file on .1path/.1khash); §T5
 		Args args({"syncmer-toolkit", "query", data_path("non-existent.1path"), khash, subset, fasta, region, output_path("cli_query_missing_path.tsv")});
 		CHECK(compute_query(args.argc(), args.data()) == 1);
 	}
 
 	SUBCASE("khash file cannot be opened") {
+		// SPEC: query §T2 (check_open_file on .1path/.1khash); §T5
 		Args args({"syncmer-toolkit", "query", path, data_path("non-existent.1khash"), subset, fasta, region, output_path("cli_query_missing_khash.tsv")});
 		CHECK(compute_query(args.argc(), args.data()) == 1);
 	}
 
 	SUBCASE("unknown fasta filename") {
+		// SPEC: query §T5
 		Args args({"syncmer-toolkit", "query", path, khash, subset, "doesnotexist.fa", region, output_path("cli_query_unknown_fasta.tsv")});
 		CHECK(compute_query(args.argc(), args.data()) == 1);
 	}
+
+	// SPEC-GAP: T2 only requires check_open_file for the .1path/.1khash files; how the CLI handles a
+	// subset file that can't be opened (return value of compute_query) is not covered by the spec.
 }
 
 TEST_CASE("Test commands::compute_anchors") {

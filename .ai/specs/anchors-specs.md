@@ -1,6 +1,6 @@
 # anchors
 
-> Status: implemented (82365b4 … 09fec78). "Current State" describes the repo before implementation; check the code for how it looks now.
+"Current State" describes the repo before implementation; check the code for how it looks now.
 
 ## Why
 
@@ -146,7 +146,7 @@ Verify: `./build/src/syncmer-toolkit anchors` with missing/extra args prints usa
 
 ### T3: Test fixtures with shared syncmers
 
-What: Hand-written `.1path` fixtures `anchors1.1path` … `anchors8.1path` (independent of `small.1path`), each with a matching `anchorsN_subset.tsv` listing the unique syncmers and their `total_count` values as `histogram` would produce them (header `syncmer_ID\ttotal_count`; syncmers that occur more than once in a source file are not listed). Together the fixtures cover:
+What: Hand-written `.1path` fixtures `anchors1.1path` … `anchors9.1path` (independent of `small.1path`), each with a matching `anchorsN_subset.tsv` listing the unique syncmers and their `total_count` values as `histogram` would produce them (header `syncmer_ID\ttotal_count`; syncmers that occur more than once in a source file are not listed). Together the fixtures cover:
 - several syncmers occurring exactly once in every source file;
 - at least one anchor traversed in reverse orientation on the reference;
 - a shared syncmer that is not unique (occurs twice in one source file);
@@ -156,7 +156,8 @@ What: Hand-written `.1path` fixtures `anchors1.1path` … `anchors8.1path` (inde
 - a non-reference contig spanning two reference contigs that are arranged differently (the known loss of anchors from "Out of Scope");
 - a contig with a tie between forward and reversed candidates;
 - reference paths not stored first in the file and not in sequence-number order, with and without `I` lines;
-- a graph consisting of the reference haplotype only.
+- a graph consisting of the reference haplotype only;
+- a candidate removed by one non-reference path (e.g. orientation) that still has to be part of `H` for a later path, so that a candidate out of order relative to it is removed as well (order independence, see "Anchor selection algorithm").
 
 Document the fixtures, what each one tests and the expected anchors with `ref.fa` as reference in `tests/data/README.md`.
 Files: `tests/data/README.md`, `tests/data/anchors*.1path`, `tests/data/anchors*_subset.tsv`
@@ -164,7 +165,7 @@ Verify: `ONEview tests/data/anchorsN.1path` (built with `make ONEview` in `exter
 
 ### T4: Unit tests for the core function
 
-What: Add `TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths")` covering: happy path with known expected anchors, using each of the two source files as reference (same anchor set, orientation reported relative to the respective reference); a reverse-traversed anchor reported with a negative ID; a candidate occurring in a different order in one haplotype being excluded; a candidate occurring in a different orientation in one haplotype being excluded; contigs arranged in a different order between haplotypes not causing exclusions; a reverse-complemented contig in the non-reference haplotype not causing exclusions; a reference contig split across two non-reference contigs not causing exclusions; a non-reference contig spanning two differently arranged reference contigs losing the expected anchors (documents the "Out of Scope" behavior); a tie between forward and reversed candidates treating the contig as forward; the conservative removal rule (e.g. reference indices `[1, 2, 10, 3, 4]` on a non-reference contig keep only 1 and 2); reference paths not stored in file order (cf. `small_unordered.1path`) being processed and output in storage order, not sorted by sequence number; output ordered by reference contig, then position, with `contig` reported by name (with `I` lines) and by 1-based index (without); a non-unique shared syncmer being excluded; no anchors (e.g. `small.1path` + `small_subset.tsv`) giving header-only output; unknown reference filename; a non-candidate syncmer ID in the TSV that does not occur in the graph being ignored (e.g. `small_subset_invalid.tsv`, where ID 12 has `total_count` 1); a candidate not found on the reference causing an error (e.g. a TSV listing an ID not in the graph with `total_count` equal to the number of haplotypes); a candidate occurring more than once on the reference causing an error; malformed subset file; empty subset file.
+What: Add `TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths")` covering: happy path with known expected anchors, using each of the two source files as reference (same anchor set, orientation reported relative to the respective reference); a reverse-traversed anchor reported with a negative ID; a candidate occurring in a different order in one haplotype being excluded; a candidate occurring in a different orientation in one haplotype being excluded; contigs arranged in a different order between haplotypes not causing exclusions; a reverse-complemented contig in the non-reference haplotype not causing exclusions; a reference contig split across two non-reference contigs not causing exclusions; a non-reference contig spanning two differently arranged reference contigs losing the expected anchors (documents the "Out of Scope" behavior); a tie between forward and reversed candidates treating the contig as forward; a candidate already removed by an earlier path still being part of `H` for later paths (e.g. `anchors9`: hapA removes 2, hapB with `H = [0, 2, 1, 3]` must then remove 3 as well); the conservative removal rule (e.g. reference indices `[1, 2, 10, 3, 4]` on a non-reference contig keep only 1 and 2); reference paths not stored in file order (cf. `small_unordered.1path`) being processed and output in storage order, not sorted by sequence number; output ordered by reference contig, then position, with `contig` reported by name (with `I` lines) and by 1-based index (without); a non-unique shared syncmer being excluded; no anchors (e.g. `small.1path` + `small_subset.tsv`) giving header-only output; unknown reference filename; a non-candidate syncmer ID in the TSV that does not occur in the graph being ignored (e.g. `small_subset_invalid.tsv`, where ID 12 has `total_count` 1); a candidate not found on the reference causing an error (e.g. a TSV listing an ID not in the graph with `total_count` equal to the number of haplotypes); a candidate occurring more than once on the reference causing an error; malformed subset file; empty subset file.
 Files: `tests/test_syncmerstats.cpp`
 Verify: `./build/tests/unit_tests` (or `ctest --test-dir build --output-on-failure`)
 

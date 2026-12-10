@@ -43,7 +43,7 @@ deliberately reused across the two source files, to test that name matching is s
 
 ## Fixtures for `anchors`
 
-`anchors1.1path` … `anchors8.1path` are hand-written and not derived from `small.*`. Each has a matching
+`anchors1.1path` … `anchors9.1path` are hand-written and not derived from `small.*`. Each has a matching
 `anchorsN_subset.tsv` with the unique syncmers and their `total_count`, as `histogram` would produce it.
 There is no `.1khash` file for them; inspect the paths with `ONEview tests/data/anchorsN.1path`.
 
@@ -60,6 +60,7 @@ sequence of source file 1. Candidates are the syncmers whose `total_count` equal
 | `anchors6` | ref `1/1`: `1 2 3`, `1/2`: `4 5 6`, `1/3`: `30 31`<br>hap1 `2/1`: `1 … 6`<br>hap2: `4 5` / `1 2 3` / `22 6 23` / `20 21` | contigs arranged in a different order in hap2; one hap1 contig spanning two reference contigs in the same order; contigs without candidates (reference `1/3`, hap2 `3/4`) | `1 2 3` (`1`), `4 5 6` (`2`) |
 | `anchors7` | sources: `hap1.fa` (1), `ref.fa` (2), `hap2.fa` (3)<br>ref stored as `2/2` (`I chrB`): `1 2 3`, then `2/1`: `4 5 6 7`<br>hap1, hap2: `1 … 7` | reference is not the first source and its paths are not first in the file; reference contigs output in storage order, not by sequence number; contig named by `I` line (`chrB`) or by sequence number (`1`) | `1 2 3` (`chrB`), `4 5 6 7` (`1`) |
 | `anchors8` | ref `1/1`: `1 2 3 2 4` (only source file) | graph containing only the reference; 2 occurs twice and is therefore not listed in the subset file | `1 3 4` (`1`) |
+| `anchors9` | sources: `ref.fa` (1), `hapA.fa` (2), `hapB.fa` (3)<br>ref `1/1`: `1 2 3 4`<br>hapA `2/1`: `1 -2 3 4`<br>hapB `3/1`: `1 3 2 4` | `H` contains all candidates, including those already removed by an earlier path (order independence): hapA removes 2 (orientation); hapB has `H = [0,2,1,3]`, so 2 and 3 are removed. If 2 were dropped from `H` after hapA, 3 would wrongly be kept | `1 4` (`1`) |
 
 Positions are the raw `o`-line values of the reference paths; see the expected outputs in
 `tests/test_syncmerstats.cpp`.
@@ -69,3 +70,4 @@ Positions are the raw `o`-line values of the reference paths; see the expected o
 - `small_subset.tsv` contains syncmeres 3, 5, 7, 8, 9, 10 and 11.
 - `small_subset_empty.tsv` enthält nur die Kopfzeile, also keine Syncmere.
 - `small_subset_invalid.tsv` contains ID 12 which is larger than the number of syncmers (11).
+- `small_subset_counts.tsv` contains the same syncmeres as `small_subset.tsv`, but with `total_count` 2 for syncmer 3 and 4 for syncmer 5 (all others 1). These counts do not match `small.1path`; they are only used to check that `query` takes the `count` column from the subset file (looked up by unsigned ID).
