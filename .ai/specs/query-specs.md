@@ -1,5 +1,7 @@
 # query
 
+> Status: implemented (743c1c3, follow-ups cee6f1b). "Current State" describes the repo before implementation; check the code for how it looks now.
+
 ## Why
 
 Right now there is no way to find out which unique syncmers (the ones `histogram` reports) fall inside a specific genomic interval without manually scanning raw `.1path` offsets. A `query` command is needed to answer "what unique syncmers exist in this region of this sequence" directly.
@@ -37,7 +39,7 @@ Verifiable by: running it against `tests/data` fixtures with a hand-computed exp
 ### Must
 
 - Follow the existing CLI dispatch pattern (`src/commands.cpp`, `src/main.cpp`): argc validation, usage string, `check_open_file` checks before processing.
-- Follow the existing ONElib/syng parsing idioms in `src/syncmerstats.cpp` (P/I/z/o line handling), modeled closely on `compute_syncmer_distances_from_paths` (`src/syncmerstats.cpp:367`).
+- Follow the existing ONElib/syng parsing idioms in `src/syncmerstats.cpp` (P/I/z/o line handling), modeled closely on `compute_syncmer_distances_from_paths`.
 - Match `<fasta filename>` against the `<` reference lines stored in the `.1path` file (exact string match against `ipath->reference[i].filename`; `.count` gives the source_id).
 - Match the region's `seqid` against candidate paths (those with `source_id` equal to the one found above) using the per-path fallback rule in "Sequence identification" above: by `I`-line name if present, otherwise by 1-based sequence-number-in-file.
 - Treat the region as 0-based, half-open: a syncmer at offset `p` is included iff `start <= p < end`.
@@ -61,9 +63,9 @@ Verifiable by: running it against `tests/data` fixtures with a hand-computed exp
 
 - `src/main.cpp` — usage banner + `if/else if` dispatch on `argv[1]` (`"histogram"`, `"distances"`); needs a `"query"` branch.
 - `src/commands.hpp` / `src/commands.cpp` — per-command CLI wrappers (`create_histogram`, `compute_distances`): argc checks, usage string, `ends_with`/`check_open_file` helpers.
-- `src/syncmerstats.hpp` / `src/syncmerstats.cpp` — core ONE-file logic. `compute_syncmer_distances_from_paths` (`src/syncmerstats.cpp:367`) is the closest analog: it opens the `.1path` file, reads a syncmer subset TSV into a lookup structure, and scans `P`/`z`/`o` lines per path — the same shape `query` needs, plus matching on the `<` reference and `I` lines.
+- `src/syncmerstats.hpp` / `src/syncmerstats.cpp` — core ONE-file logic. `compute_syncmer_distances_from_paths` is the closest analog: it opens the `.1path` file, reads a syncmer subset TSV into a lookup structure, and scans `P`/`z`/`o` lines per path — the same shape `query` needs, plus matching on the `<` reference and `I` lines.
 - `external/syng/syng.h:62` (`syngSchemaText`) — schema reference: `O P` = path length/source_id/seq-index-in-file, `D I` = sequence identifier, `D z`/`D o` = syncmer node ids and their offsets (1:1), `<` lines (via `oneAddReference`/`OneReference`) = source filename → source_id mapping.
-- `external/syng/kmerhash.h` — `KmerHash` holds the actual syncmer sequences; `kmerHashReadOneFile(OneFile*)` loads one from an opened `.1khash` file, `kmerHashSeq(KmerHash*, I64 i, char* buf)` returns the sequence for id `i`, reverse-complemented automatically when `i < 0`. `src/syncmerstats.cpp`'s current `get_max()` (line 43) only reads the `t` line for `nSyncmers`/bounds-checking and does not load actual sequences — `query` needs the fuller `kmerHashReadOneFile` load instead/in addition.
+- `external/syng/kmerhash.h` — `KmerHash` holds the actual syncmer sequences; `kmerHashReadOneFile(OneFile*)` loads one from an opened `.1khash` file, `kmerHashSeq(KmerHash*, I64 i, char* buf)` returns the sequence for id `i`, reverse-complemented automatically when `i < 0`. `src/syncmerstats.cpp`'s current `get_max()` only reads the `t` line for `nSyncmers`/bounds-checking and does not load actual sequences — `query` needs the fuller `kmerHashReadOneFile` load instead/in addition.
 - `tests/data/small.1path` has **no** `I` lines currently (verified with `ONEview`) — this is already a ready-made fixture for the index-fallback matching path. A new fixture with `I` lines is still needed to test name-based matching. `tests/data/README.md` documents how existing hand-edited fixtures were produced (dump with `ONEview`, edit text, reconvert with `ONEview -b`).
 - `tests/test_helpers.hpp` provides `Args`, `data_path`, `output_path`, `read_file`, `file_exists` used by all CLI-level tests.
 

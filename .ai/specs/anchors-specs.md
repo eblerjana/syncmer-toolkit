@@ -1,5 +1,7 @@
 # anchors
 
+> Status: implemented (82365b4 … 09fec78). "Current State" describes the repo before implementation; check the code for how it looks now.
+
 ## Why
 
 `histogram` reports the unique syncmers (at most once per source file) together with how many source files contain them, but there is currently no way to get the subset of these syncmers that is shared by *all* haplotypes, laid out along one chosen reference haplotype. These shared syncmers act as anchors: they mark the regions where all haplotypes agree, i.e. everything outside the top-level bubbles of the pangenome. An `anchors` command is needed to produce this list, in reference order, so that downstream analyses can build on it.
@@ -70,7 +72,7 @@ Verifiable by: running it against a `tests/data` fixture in which some syncmers 
 ### Must
 
 - Follow the existing CLI dispatch pattern (`src/commands.cpp`, `src/main.cpp`): argc validation, usage string, `check_open_file` checks before processing.
-- Follow the existing ONElib/syng parsing idioms in `src/syncmerstats.cpp` (P/I/z/o line handling), modeled closely on `compute_syncmer_distances_from_paths` (`src/syncmerstats.cpp:367`) and `compute_syncmer_query_from_paths` (`src/syncmerstats.cpp:566`).
+- Follow the existing ONElib/syng parsing idioms in `src/syncmerstats.cpp` (P/I/z/o line handling), modeled closely on `compute_syncmer_distances_from_paths` and `compute_syncmer_query_from_paths`.
 - Resolve the reference FASTA filename to a `source_id` via the `.1path` file's reference list; on no match, fail with an error listing the available filenames (same as `query`).
 - Require the unique-syncmer subset file (histogram's `_syncmers.tsv`) as an explicit CLI argument and read both its `syncmer_ID` and `total_count` columns — do not recompute uniqueness or counts from the paths.
 - Do not take a `.1khash` file: unlike `distances` and `query`, `anchors` needs neither the number of syncmers nor their sequences. Store the candidates in a hash-based container keyed by syncmer ID (`unordered_map`), with a bit vector sized by the largest candidate ID in front of it, so that non-candidate syncmers on the paths are rejected without a hash lookup and no upper bound on the IDs from the `.1khash` file is needed. Consequently, syncmer IDs in the TSV are not bounds-checked against the graph:
@@ -122,9 +124,9 @@ Consequence: for a downstream VCF-like output, a haplotype whose contig starts o
 ## Current State
 
 - `src/main.cpp` — usage banner + `if/else if` dispatch on `argv[1]` (`"histogram"`, `"distances"`, `"query"`); needs an `"anchors"` branch and an updated error message listing valid program names.
-- `src/commands.hpp` / `src/commands.cpp` — per-command CLI wrappers (`create_histogram`, `compute_distances` at line 93, `compute_query` at line 133): argc checks, usage string, `ends_with`/`check_open_file` helpers.
-- `src/syncmerstats.hpp` / `src/syncmerstats.cpp` — core ONE-file logic. `compute_syncmer_distances_from_paths` (line 367) shows the subset-TSV parsing (currently only reads the `syncmer_ID` column; its `get_max` bounds check against the `.1khash` file is not needed for `anchors`); `compute_syncmer_query_from_paths` (line 566) shows resolving a FASTA filename to a `source_id` via `oneReferenceCount`/`ipath->reference[i]` and the `I`-line / sequence-index handling.
-- `histogram` writes `<outname>_syncmers.tsv` with header `syncmer_ID\ttotal_count` (`src/syncmerstats.cpp:166`), where `total_count` is the number of source files containing the syncmer.
+- `src/commands.hpp` / `src/commands.cpp` — per-command CLI wrappers (`create_histogram`, `compute_distances`, `compute_query`): argc checks, usage string, `ends_with`/`check_open_file` helpers.
+- `src/syncmerstats.hpp` / `src/syncmerstats.cpp` — core ONE-file logic. `compute_syncmer_distances_from_paths` shows the subset-TSV parsing (currently only reads the `syncmer_ID` column; its `get_max` bounds check against the `.1khash` file is not needed for `anchors`); `compute_syncmer_query_from_paths` shows resolving a FASTA filename to a `source_id` via `oneReferenceCount`/`ipath->reference[i]` and the `I`-line / sequence-index handling.
+- `histogram` writes `<outname>_syncmers.tsv` with header `syncmer_ID\ttotal_count`, where `total_count` is the number of source files containing the syncmer.
 - `tests/data/small.1path` contains two source files (`seq.fa`, `seq2.fa`), but no syncmer occurs in both (`small_subset.tsv` has `total_count` 1 for all entries), so it yields no anchors. `small_repeats.1path` has syncmer 3 in multiple source files. A new fixture with several syncmers shared by both source files is needed. `tests/data/README.md` documents the hand-edit workflow for fixtures (dump with `ONEview`, edit text, reconvert with `ONEview -b`).
 - `tests/test_helpers.hpp` provides `Args`, `data_path`, `output_path`, `read_file`, `file_exists` used by all CLI-level tests.
 
