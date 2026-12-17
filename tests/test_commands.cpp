@@ -164,6 +164,8 @@ TEST_CASE("Test commands::compute_anchors") {
 		Args args({"syncmer-toolkit", "anchors", path, subset, reference, out});
 		CHECK(compute_anchors(args.argc(), args.data()) == 0);
 		CHECK(read_file(out) ==
+			"#syncmer_length\t9\n"
+			"#reference_contig\t1\t123\n"
 			"syncmer_ID\treference_contig\treference_position\n"
 			"1\t1\t2\n"
 			"7\t1\t62\n"

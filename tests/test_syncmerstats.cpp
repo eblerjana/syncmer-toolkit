@@ -141,6 +141,8 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths") {
 		string reference = "ref.fa";
 		REQUIRE(compute_syncmer_anchors_from_paths(path_example1, subset_example1, reference, out) == 0);
 		string expected_output = 
+			"#syncmer_length\t9\n"
+			"#reference_contig\t1\t123\n"
 			"syncmer_ID\treference_contig\treference_position\n"
 			"1\t1\t2\n"
 			"7\t1\t62\n"
@@ -155,6 +157,8 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths") {
 		string reference = "ref.fa";
 		REQUIRE(compute_syncmer_anchors_from_paths(path_example2, subset_example2, reference, out) == 0);
 		string expected_output = 
+			"#syncmer_length\t9\n"
+			"#reference_contig\t1\t123\n"
 			"syncmer_ID\treference_contig\treference_position\n"
 			"1\t1\t2\n"
 			"2\t1\t12\n"
@@ -171,6 +175,9 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths") {
 		string reference = "ref.fa";
 		REQUIRE(compute_syncmer_anchors_from_paths(path_example3, subset_example3, reference, out) == 0);
 		string expected_output = 
+			"#syncmer_length\t9\n"
+			"#reference_contig\t1\t43\n"
+			"#reference_contig\t2\t33\n"
 			"syncmer_ID\treference_contig\treference_position\n"
 			"6\t1\t22\n"
 			"7\t1\t32\n";
@@ -183,6 +190,8 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths") {
 		string reference = "ref.fa";
 		REQUIRE(compute_syncmer_anchors_from_paths(path_example4, subset_example4, reference, out) == 0);
 		string expected_output = 
+			"#syncmer_length\t9\n"
+			"#reference_contig\t1\t73\n"
 			"syncmer_ID\treference_contig\treference_position\n"
 			"1\t1\t2\n"
 			"2\t1\t12\n"
@@ -198,6 +207,9 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths") {
 		string reference = "ref.fa";
 		REQUIRE(compute_syncmer_anchors_from_paths(path_example5, subset_example5, reference, out) == 0);
 		string expected_output = 
+			"#syncmer_length\t9\n"
+			"#reference_contig\t1\t83\n"
+			"#reference_contig\t2\t33\n"
 			"syncmer_ID\treference_contig\treference_position\n"
 			"1\t1\t2\n"
 			"-2\t1\t12\n"
@@ -216,6 +228,10 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths") {
 		string reference = "ref.fa";
 		REQUIRE(compute_syncmer_anchors_from_paths(path_example6, subset_example6, reference, out) == 0);
 		string expected_output = 
+			"#syncmer_length\t9\n"
+			"#reference_contig\t1\t33\n"
+			"#reference_contig\t2\t33\n"
+			"#reference_contig\t3\t23\n"
 			"syncmer_ID\treference_contig\treference_position\n"
 			"1\t1\t2\n"
 			"2\t1\t12\n"
@@ -232,6 +248,9 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths") {
 		string reference = "ref.fa";
 		REQUIRE(compute_syncmer_anchors_from_paths(path_example7, subset_example7, reference, out) == 0);
 		string expected_output = 
+			"#syncmer_length\t9\n"
+			"#reference_contig\tchrB\t28\n"
+			"#reference_contig\t1\t42\n"
 			"syncmer_ID\treference_contig\treference_position\n"
 			"1\tchrB\t0\n"
 			"2\tchrB\t5\n"
@@ -249,6 +268,8 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths") {
 		string reference = "ref.fa";
 		REQUIRE(compute_syncmer_anchors_from_paths(path_example8, subset_example8, reference, out) == 0);
 		string expected_output = 
+			"#syncmer_length\t9\n"
+			"#reference_contig\t1\t53\n"
 			"syncmer_ID\treference_contig\treference_position\n"
 			"1\t1\t2\n"
 			"3\t1\t22\n"
@@ -256,7 +277,12 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths") {
 		REQUIRE(read_file(out) == expected_output);
 	}
 
-	const string header_only = "syncmer_ID\treference_contig\treference_position\n";
+	// output without any anchors for small.1path with seq.fa as reference
+	const string no_anchors =
+		"#syncmer_length\t9\n"
+		"#reference_contig\t1\t17\n"
+		"#reference_contig\t2\t13\n"
+		"syncmer_ID\treference_contig\treference_position\n";
 
 	// writes a subset TSV into the test output directory and returns its path
 	auto write_subset = [](const string& name, const string& content) {
@@ -271,6 +297,8 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths") {
 		string reference = "hap.fa";
 		REQUIRE(compute_syncmer_anchors_from_paths(path_example1, subset_example1, reference, out) == 0);
 		string expected_output =
+			"#syncmer_length\t9\n"
+			"#reference_contig\t1\t123\n"
 			"syncmer_ID\treference_contig\treference_position\n"
 			"1\t1\t2\n"
 			"7\t1\t62\n"
@@ -285,6 +313,8 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths") {
 		string reference = "hap1.fa";
 		REQUIRE(compute_syncmer_anchors_from_paths(path_example4, subset_example4, reference, out) == 0);
 		string expected_output =
+			"#syncmer_length\t9\n"
+			"#reference_contig\t1\t73\n"
 			"syncmer_ID\treference_contig\treference_position\n"
 			"-7\t1\t2\n"
 			"-6\t1\t12\n"
@@ -302,6 +332,9 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths") {
 		string reference = "hap1.fa";
 		REQUIRE(compute_syncmer_anchors_from_paths(path_example5, subset_example5, reference, out) == 0);
 		string expected_output =
+			"#syncmer_length\t9\n"
+			"#reference_contig\t1\t83\n"
+			"#reference_contig\t2\t33\n"
 			"syncmer_ID\treference_contig\treference_position\n"
 			"-4\t1\t42\n"
 			"2\t1\t62\n"
@@ -312,12 +345,12 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths") {
 		REQUIRE(read_file(out) == expected_output);
 	}
 
-	SUBCASE("no candidates: header-only output") {
-		// SPEC: anchors §T4 (header-only output)
+	SUBCASE("no candidates: no anchor lines") {
+		// SPEC: anchors §T4; §Output order and format (metadata lines also written without anchors)
 		string out = output_path("anchors_no_candidates.tsv");
 		string reference = "seq.fa";
 		REQUIRE(compute_syncmer_anchors_from_paths(path, subset, reference, out) == 0);
-		REQUIRE(read_file(out) == header_only);
+		REQUIRE(read_file(out) == no_anchors);
 	}
 
 	SUBCASE("non-candidate ID not in the graph is ignored") {
@@ -326,16 +359,24 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths") {
 		string reference = "seq.fa";
 		string invalid_subset = data_path("small_subset_invalid.tsv");
 		REQUIRE(compute_syncmer_anchors_from_paths(path, invalid_subset, reference, out) == 0);
-		REQUIRE(read_file(out) == header_only);
+		REQUIRE(read_file(out) == no_anchors);
 	}
 
-	SUBCASE("empty subset file: header-only output") {
-		// SPEC: anchors §T4 (header-only output)
+	SUBCASE("empty subset file: no anchor lines") {
+		// SPEC: anchors §T4; §Output order and format (metadata lines also written without anchors)
 		string out = output_path("anchors_empty_subset.tsv");
 		string reference = "seq.fa";
 		string empty_subset = data_path("small_subset_empty.tsv");
 		REQUIRE(compute_syncmer_anchors_from_paths(path, empty_subset, reference, out) == 0);
-		REQUIRE(read_file(out) == header_only);
+		REQUIRE(read_file(out) == no_anchors);
+	}
+
+	SUBCASE("path file without h line") {
+		// SPEC: anchors §Output order and format (no h line → syncmer length unknown → error)
+		string no_h = data_path("anchors_no_h_line.1path");
+		string out = output_path("anchors_no_h_line_out.tsv");
+		string reference = "ref.fa";
+		REQUIRE(compute_syncmer_anchors_from_paths(no_h, subset_example1, reference, out) == 1);
 	}
 
 	SUBCASE("candidate in the graph but not on the reference") {
@@ -390,6 +431,8 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths") {
 		string reference = "ref.fa";
 		REQUIRE(compute_syncmer_anchors_from_paths(path_example9, subset_example9, reference, out) == 0);
 		string expected_output =
+			"#syncmer_length\t9\n"
+			"#reference_contig\t1\t43\n"
 			"syncmer_ID\treference_contig\treference_position\n"
 			"1\t1\t2\n"
 			"4\t1\t32\n";
@@ -402,19 +445,29 @@ TEST_CASE("Test syncmerstats::compute_syncmer_anchors_from_paths") {
 		// seq2.fa and is therefore not listed (subset = histogram output REPEATS_SYNCMERS).
 		string repeats = data_path("small_repeats.1path");
 		string tsv = write_subset("anchors_repeats_subset.tsv", REPEATS_SYNCMERS);
-		string expected_output =
+		string expected_anchors =
 			"syncmer_ID\treference_contig\treference_position\n"
 			"3\t1\t2\n";
 		SUBCASE("seq.fa as reference") {
 			string out = output_path("anchors_repeats_seq.tsv");
 			string reference = "seq.fa";
 			REQUIRE(compute_syncmer_anchors_from_paths(repeats, tsv, reference, out) == 0);
+			string expected_output =
+				"#syncmer_length\t9\n"
+				"#reference_contig\t1\t17\n"
+				"#reference_contig\t2\t13\n"
+				+ expected_anchors;
 			REQUIRE(read_file(out) == expected_output);
 		}
 		SUBCASE("seq2.fa as reference") {
 			string out = output_path("anchors_repeats_seq2.tsv");
 			string reference = "seq2.fa";
 			REQUIRE(compute_syncmer_anchors_from_paths(repeats, tsv, reference, out) == 0);
+			string expected_output =
+				"#syncmer_length\t9\n"
+				"#reference_contig\t1\t17\n"
+				"#reference_contig\t2\t15\n"
+				+ expected_anchors;
 			REQUIRE(read_file(out) == expected_output);
 		}
 	}

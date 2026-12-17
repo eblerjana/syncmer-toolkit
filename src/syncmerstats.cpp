@@ -959,6 +959,10 @@ int compute_syncmer_anchors_from_paths (string& pathfile_path, string& syncmerse
 
 	// names of the reference contigs, in the order they appear in the path file
 	vector<string> contig_names;
+	// lengths of the reference contigs in bp, parallel to contig_names
+	vector<long long int> contig_lengths;
+	// syncmer length (k + w), read from the h line of the path file
+	long long int syncmer_length = -1;
 
 	// scan the path file for all paths of the reference haplotype
 	cerr << "Scanning the path file for all reference paths ..." << endl;
@@ -975,6 +979,11 @@ int compute_syncmer_anchors_from_paths (string& pathfile_path, string& syncmerse
 
 	while (line_read) {
 		switch (ipath->lineType) {
+			case 'h': {
+				// syng parameters k, w, seed: the syncmer length is k + w
+				syncmer_length = oneInt(ipath, 0) + oneInt(ipath, 1);
+				break;
+			}
 			case 'P': {
 				cur_source = oneInt(ipath, 1);
 				is_target = (cur_source == reference_source_id);
@@ -982,6 +991,7 @@ int compute_syncmer_anchors_from_paths (string& pathfile_path, string& syncmerse
 				if (is_target) {
 					// contig name defaults to the sequence number in file, replaced if the path has an I line
 					contig_names.push_back(to_string(cur_seq_idx));
+					contig_lengths.push_back(oneInt(ipath, 0));
 				}
 				syncs = nullptr;
 				break;
@@ -1037,6 +1047,11 @@ int compute_syncmer_anchors_from_paths (string& pathfile_path, string& syncmerse
 	// close file here before reading it a second time, just to be sure.
 	oneFileClose(ipath);
 	oneSchemaDestroy(schema);
+
+	if (syncmer_length < 0) {
+		cerr << "Error: path file does not contain an h line, cannot determine the syncmer length." << endl;
+		return 1;
+	}
 
 	// candidates not found on the reference (only possible if the syncmer file does not match the graph)
 	if (reference_syncmers_to_index.size() != unique_syncmers.size()) {
@@ -1192,6 +1207,12 @@ int compute_syncmer_anchors_from_paths (string& pathfile_path, string& syncmerse
 	 */
 
 	cerr << "Writing anchors to output file ..." << endl;
+
+	// metadata lines: syncmer length and all reference contigs (also those without anchors) with their lengths
+	outfile << "#syncmer_length\t" << syncmer_length << "\n";
+	for (size_t i = 0; i < contig_names.size(); ++i) {
+		outfile << "#reference_contig\t" << contig_names[i] << "\t" << contig_lengths[i] << "\n";
+	}
 
 	outfile << "syncmer_ID\treference_contig\treference_position" << endl;
 	long long int n_anchors = 0;

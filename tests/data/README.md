@@ -61,6 +61,10 @@ sequence of source file 1. Candidates are the syncmers whose `total_count` equal
 | `anchors7` | sources: `hap1.fa` (1), `ref.fa` (2), `hap2.fa` (3)<br>ref stored as `2/2` (`I chrB`): `1 2 3`, then `2/1`: `4 5 6 7`<br>hap1, hap2: `1 … 7` | reference is not the first source and its paths are not first in the file; reference contigs output in storage order, not by sequence number; contig named by `I` line (`chrB`) or by sequence number (`1`) | `1 2 3` (`chrB`), `4 5 6 7` (`1`) |
 | `anchors8` | ref `1/1`: `1 2 3 2 4` (only source file) | graph containing only the reference; 2 occurs twice and is therefore not listed in the subset file | `1 3 4` (`1`) |
 | `anchors9` | sources: `ref.fa` (1), `hapA.fa` (2), `hapB.fa` (3)<br>ref `1/1`: `1 2 3 4`<br>hapA `2/1`: `1 -2 3 4`<br>hapB `3/1`: `1 3 2 4` | `H` contains all candidates, including those already removed by an earlier path (order independence): hapA removes 2 (orientation); hapB has `H = [0,2,1,3]`, so 2 and 3 are removed. If 2 were dropped from `H` after hapA, 3 would wrongly be kept | `1 4` (`1`) |
+| `anchors_no_h_line` | `anchors1` without its `h` line (use with `anchors1_subset.tsv`) | syncmer length cannot be determined | none (error) |
+
+The syncmer length is 9 in all other fixtures (`h 3 6 7`, i.e. k + w = 3 + 6). Contig lengths are the first field of the
+`P` lines.
 
 Positions are the raw `o`-line values of the reference paths; see the expected outputs in
 `tests/test_syncmerstats.cpp`.

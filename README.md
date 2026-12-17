@@ -73,7 +73,7 @@ Arguments:
 - `<.1path file>`: `.1path` file produced by syng.
 - `<unique-syncmers.tsv>`: the `<outname>_syncmers.tsv` file produced by `histogram`.
 - `<reference fasta filename>`: the name of one of the FASTA files originally given to `syng` to build the graph. It is used as the reference haplotype and matched against the source filenames recorded in the `.1path` file.
-- `<outname>`: path of the output TSV, with columns `syncmer_ID`, `reference_contig` and `reference_position`.
+- `<outname>`: path of the output TSV: metadata lines starting with `#`, followed by a table with columns `syncmer_ID`, `reference_contig` and `reference_position`.
 
 Each FASTA file given to `syng` is one haplotype. A syncmer is an anchor if:
 - it occurs exactly once in every haplotype (its `total_count` in `<unique-syncmers.tsv>` equals the number of FASTA files), and
@@ -81,12 +81,25 @@ Each FASTA file given to `syng` is one haplotype. A syncmer is an anchor if:
 
 Contig breaks in the non-reference haplotypes are not penalized: each contig is compared to the reference on its own, so contigs can be stored in any order and reverse-complemented. On a contig with as many syncmers in reversed as in forward orientation (relative to the reference), the contig is treated as forward. The reference contigs are concatenated in the order in which they are stored in the `.1path` file. If a non-reference contig spans several reference contigs that are arranged differently, anchors can be lost.
 
+The output starts with tab-separated metadata lines:
+- `#syncmer_length <length>`: the syncmer length in bp.
+- `#reference_contig <name> <length>`: one line per reference contig, with its name (the same as in the `reference_contig` column) and its length in bp. All contigs of the reference are listed, including those without anchors.
+
+``` bat
+#syncmer_length	63
+#reference_contig	chr1	248387328
+#reference_contig	chr2	242696752
+syncmer_ID	reference_contig	reference_position
+```
+
+When parsing the file, skip lines that *start* with `#`. Do not treat `#` as a general comment character (e.g. `comment='#'` in pandas): this would cut off contig names that contain `#`, such as `HG002#1#chr1`.
+
 Output columns:
 - `syncmer_ID`: the syncmer ID, negative if the syncmer is traversed in reverse orientation on the reference.
 - `reference_contig`: the reference contig the anchor is located on: its sequence name if the graph was built with sequence names (the default; disabled in `syng` via `-noNames`), otherwise its 1-based position in the FASTA file.
 - `reference_position`: the 0-based position of the syncmer on that contig.
 
-Lines are ordered by reference contig, in the order in which the contigs are stored in the `.1path` file, then by position.
+Lines (and the `#reference_contig` metadata lines) are ordered by reference contig, in the order in which the contigs are stored in the `.1path` file, then by position.
 
 
 ## Visualizing results

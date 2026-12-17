@@ -51,8 +51,8 @@ def plot_anchor_distances(bins_per_decade, anchors_file, outfile_name):
 
 	with open(anchors_file, 'r') as infile:
 		for line in infile:
-			if line.startswith("syncmer_ID"):
-				# header, skip
+			if line.startswith("#") or line.startswith("syncmer_ID"):
+				# metadata lines and header, skip
 				continue
 			if not line.strip():
 				# skip empty lines
