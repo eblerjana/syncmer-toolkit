@@ -21,6 +21,8 @@ def histogram(pdf, counts, max_val, binsize, title):
 	plt.xlim(0, (max_val + 1) * binsize)
 	plt.xlabel("Distance between adjacent anchors [bp]")
 	plt.ylabel("Count")
+	plt.xscale('symlog')
+	plt.yscale('symlog')
 	plt.title(title)
 	plt.tight_layout()
 	pdf.savefig()
@@ -39,6 +41,7 @@ def plot_anchor_distances(binsize, anchors_file, outfile_name):
 	max_cur = 0
 	prev_contig = ""
 	prev_pos = None
+	prev_sync = None
 	is_start = True
 
 	with PdfPages(outfile_name) as pdf:
@@ -57,6 +60,7 @@ def plot_anchor_distances(binsize, anchors_file, outfile_name):
 			contig = fields[1]
 			if (contig != prev_contig):
 				prev_pos = int(fields[2])
+				prev_sync = fields[0]
 				if is_start:
 					prev_contig = contig
 					is_start = False
@@ -70,12 +74,15 @@ def plot_anchor_distances(binsize, anchors_file, outfile_name):
 				cur_pos = int(fields[2])
 				assert prev_pos is not None
 				distance = cur_pos - prev_pos
+				if distance > 100000:
+					print(contig, fields[0], prev_sync, cur_pos, prev_pos)
 				bin_idx = distance // binsize
 				histogram_cur[bin_idx] += 1
 				histogram_all[bin_idx] += 1
 				max_cur = max(max_cur, bin_idx)
 				max_all = max(max_all, bin_idx)
 				prev_pos = cur_pos
+				prev_sync = fields[0]
 			is_start = False
 
 		# print histogram for last contig
